@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 from contextlib import asynccontextmanager
 
@@ -55,7 +56,8 @@ function render(d){
   for(const p of d.positions||[]){
     const q=(d.quotes||{})[p.symbol]||{};
     const pnl=p.unrealized_pnl;
-    const btn=ALLOW_CLOSE ? '<button onclick="closePos(\\''+p.symbol+'\\','+p.quantity+','+(pnl===null?'null':pnl)+')">Close</button>' : '-';
+    const isOption=/\\d{6}[CP]\\d{8}/.test(p.symbol.replace(/\\s/g,''));
+    const btn=(ALLOW_CLOSE&&isOption) ? '<button onclick="closePos(\\''+p.symbol+'\\','+p.quantity+','+(pnl===null?'null':pnl)+')">Close</button>' : '-';
     h+='<tr><td>'+p.symbol+'</td>'+digits(p.quantity)+digits(p.avg_cost&&money(p.avg_cost))+digits(p.dte)+
        digits(q.bid&&money(q.bid))+digits(q.ask&&money(q.ask))+digits(pnl===null?'-':money(pnl),pnl>0?'pos':(pnl<0?'neg':''))+'<td>'+btn+'</td></tr>';
   }
@@ -138,6 +140,8 @@ def close_position(request: CloseRequest):
         return JSONResponse(status_code=403, content={"status": "error", "error": "close is disabled; start with --allow-close"})
     if not request.confirm:
         return JSONResponse(status_code=400, content={"status": "error", "error": "confirm=true required"})
+    if not re.search(r"\d{6}[CP]\d{8}", request.symbol.replace(" ", "")):
+        return JSONResponse(status_code=400, content={"status": "error", "error": "only option positions can be closed here"})
     result = app.state.service.close_position(request.symbol, request.quantity)
     app.state.service.refresh()
     return result
