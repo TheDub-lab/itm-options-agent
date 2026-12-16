@@ -1,0 +1,75 @@
+# Options signals agent — SIGNALS ONLY. No broker connection, no orders placed.
+# TradingAgents produces research; this agent turns it into strict-ITM covered-call
+# and cash-secured-put candidates you review and place yourself.
+
+mode: signal_only
+
+account:
+  buying_power: 100000        # used only to size cash-secured puts
+
+watchlist:
+  - symbol: AAPL
+    shares_owned: 100
+    cost_basis: 320.00        # null -> current spot is used as the cost-basis proxy
+  - symbol: MSFT
+    shares_owned: 0
+    cost_basis: null
+  - symbol: NVDA
+    shares_owned: 100
+    cost_basis: null
+
+strategies:
+  covered_call:
+    enabled: true
+    # Directional gate: a covered call caps upside, so it is preferred when the
+    # research view is neutral or bearish. Change these to suit your own rules.
+    allowed_sentiments: [neutral, bearish]
+  cash_secured_put:
+    enabled: true
+    # Selling a put means being willing to own the shares; a bearish view blocks it.
+    allowed_sentiments: [bullish, neutral]
+
+screen:
+  strict_itm: true            # CALL strike < spot, PUT strike > spot (never OTM/ATM)
+  itm_buffer_pct: 0.005       # require at least 0.5% intrinsic value
+  min_dte: 7
+  max_dte: 45
+  max_expirations: 8
+  min_bid: 0.10               # conservative credit estimate; zero-bid contracts are skipped
+  max_premium: 20.00          # cap the bid we sell at: $20/share = $2,000 per contract
+  require_bid: true           # require a real bid; never fall back to last price for a sell
+  min_extrinsic: 0.05         # skip contracts priced at/below intrinsic value
+  max_spread_pct: 0.30        # (ask - bid) / mid
+  min_volume: 5
+  min_open_interest: 25
+  min_annualized_yield: 0.06       # applied to time-value (extrinsic) yield, not total credit
+  max_assignment_probability: 0.99   # ITM by design, so most short options have high delta
+  max_contracts: 2
+  top_per_strategy: 3
+
+model:
+  risk_free_rate: 0.04
+  dividend_yield: 0.0
+  fallback_iv: 0.30           # only when the chain has no implied volatility
+
+scoring:
+  weight_yield: 0.40
+  weight_liquidity: 0.25
+  weight_signal: 0.15
+  weight_itm_depth: 0.10
+  weight_assignment: 0.10
+  yield_target: 0.25          # annualized yield that scores 1.0
+
+research:
+  enabled: true
+  cli_cmd: null               # null -> auto-detect `tradingagents` or the local checkout
+  timeout_seconds: 300
+  question_time_limit: 6m
+  question_steps_limit: 12
+  api_key_source: env          # env | opencode_auth | none
+  cache_ttl_hours: 12
+  fallback_sentiment: neutral
+
+output:
+  directory: out
+  write_chain_json: false

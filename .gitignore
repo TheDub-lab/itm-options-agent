@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+out/
+.cache/
+__pycache__/
+*.pyc
+.env
+config.yaml
+bot/config.yaml
+bot/state.json
+bot/state.dryrun.json
+bot/dryrun_ledger.json
+bot/KILL_SWITCH
+*.log
+dist/
+*.tar.gz

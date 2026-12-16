@@ -1,0 +1,32 @@
+# Trading bot config — consumes out/latest/candidates.json from the signals agent.
+# Paper by default. Live requires all three gates: adapter ibkr + allow_live true
+# in this file + `--live` on the command line + IBKR_LIVE_CONFIRM=I_UNDERSTAND.
+
+execution:
+  adapter: ibkr            # ibkr | dryrun
+  host: 127.0.0.1
+  paper_port: 4002         # IB Gateway paper (installed at ~/ibgateway); TWS paper would be 7497
+  live_port: 7496          # TWS live = 7496; IB Gateway live = 4001
+  client_id: 17
+  allow_live: false
+  verify_quotes: true      # block when IBKR cannot confirm a fresh bid
+  market_data_type: 3      # 1=live, 3=delayed (fine for paper)
+  connect_timeout_seconds: 10
+
+inputs:
+  candidates_file: ../out/latest/candidates.json
+  poll_seconds: 60
+  max_signal_age_minutes: 30   # skip stale research/chains entirely
+
+limits:
+  kill_switch_file: KILL_SWITCH
+  max_orders_per_day: 5
+  max_orders_per_symbol_per_day: 1
+  max_contracts_per_order: 1
+  max_capital_per_day: 300000
+  max_open_positions: 10
+  max_spread_pct: 0.15
+
+quote_collar:
+  max_below_limit_pct: 0.05   # block if current bid < limit * (1 - 0.05)
+  max_above_limit_pct: 0.10   # block if current bid > limit * (1 + 0.10)

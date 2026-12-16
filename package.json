@@ -1,0 +1,9 @@
+{
+  "name": "itm-options-agent-chain-fetcher",
+  "private": true,
+  "description": "Yahoo option-chain fetcher for itm-options-agent",
+  "type": "module",
+  "dependencies": {
+    "yahoo-finance2": "^4.0.6"
+  }
+}
