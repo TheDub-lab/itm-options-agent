@@ -31,7 +31,16 @@ bash scripts/trade_once.sh --refresh --dry-run   # simulated orders
 bash scripts/trade_once.sh --refresh             # IBKR PAPER orders
 ```
 
-Full setup: [`docs/INSTALL.md`](docs/INSTALL.md) · IBKR details: [`docs/IBKR_SETUP.md`](docs/IBKR_SETUP.md) · design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · all settings: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) · other brokers: [`docs/BROKER_ADAPTERS.md`](docs/BROKER_ADAPTERS.md).
+Full setup: [`docs/INSTALL.md`](docs/INSTALL.md) · IBKR details: [`docs/IBKR_SETUP.md`](docs/IBKR_SETUP.md) · design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · all settings: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) · other brokers: [`docs/BROKER_ADAPTERS.md`](docs/BROKER_ADAPTERS.md) · browser dashboard: [`docs/DASHBOARD.md`](docs/DASHBOARD.md).
+
+## Browser dashboard
+
+```bash
+bash scripts/serve.sh                 # http://127.0.0.1:8000
+bash scripts/serve.sh --dry-run       # works without a broker
+```
+
+A read-only page showing positions, orders, account values and estimated option P&L, with SQLite snapshots and automatic refresh. It uses the same broker adapters as the bot and never places orders.
 
 ## Safety
 

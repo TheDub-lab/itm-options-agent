@@ -32,6 +32,12 @@ class DryRunAdapter(BrokerAdapter):
     def open_positions(self) -> list[dict[str, Any]]:
         return []
 
+    def account_summary(self) -> dict[str, float]:
+        return {"net_liquidation": 1_000_000.0, "cash": 1_000_000.0, "buying_power": 4_000_000.0}
+
+    def open_orders(self) -> list[dict[str, Any]]:
+        return list(self.fills)
+
     def quote(self, contract_symbol: str, fallback: dict[str, Any] | None = None) -> dict[str, float] | None:
         fallback = fallback or {}
         bid = float(fallback.get("premium_bid") or 0)

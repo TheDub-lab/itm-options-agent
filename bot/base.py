@@ -33,3 +33,11 @@ class BrokerAdapter(ABC):
     @abstractmethod
     def place_order(self, contract_symbol: str, quantity: int, limit: float, ref: str) -> dict[str, Any]:
         """Submit a SELL-TO-OPEN limit order and return a dict with at least order_id/status/mode."""
+
+    def account_summary(self) -> dict[str, Any]:
+        """Optional: {'net_liquidation', 'cash', 'buying_power'} as floats."""
+        return {}
+
+    def open_orders(self) -> list[dict[str, Any]]:
+        """Optional: current working orders as dicts."""
+        return []

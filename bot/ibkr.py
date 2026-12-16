@@ -66,11 +66,41 @@ class IBKRAdapter(BrokerAdapter):
             raise ValueError(f"IBKR could not qualify {symbol}")
         return qualified[0]
 
+    def account_summary(self) -> dict[str, Any]:
+        values = {v.tag: v.value for v in self.ib.accountValues() if v.currency == "USD"}
+        def number(tag: str) -> float:
+            try:
+                return float(values.get(tag, 0))
+            except (TypeError, ValueError):
+                return 0.0
+        return {
+            "net_liquidation": number("NetLiquidation"),
+            "cash": number("TotalCashValue"),
+            "buying_power": number("BuyingPower"),
+        }
+
+    def open_orders(self) -> list[dict[str, Any]]:
+        self.ib.reqAllOpenOrders()
+        self.ib.sleep(1)
+        return [
+            {
+                "order_id": int(t.order.orderId),
+                "contract_symbol": getattr(t.contract, "localSymbol", t.contract.symbol),
+                "action": str(t.order.action),
+                "limit": float(t.order.lmtPrice) if t.order.lmtPrice else None,
+                "status": str(t.orderStatus.status),
+                "filled": float(t.orderStatus.filled or 0),
+            }
+            for t in self.ib.trades()
+            if str(t.orderStatus.status) not in ("Filled", "Cancelled")
+        ]
+
     def open_positions(self) -> list[dict[str, Any]]:
         return [
             {
                 "contract_symbol": p.contract.localSymbol or f"{p.contract.symbol} {p.contract.lastTradeDateOrContractMonth}{p.contract.right}{int(p.contract.strike*1000):08d}",
                 "quantity": float(p.position),
+                "avg_cost": float(p.avgCost or 0),
             }
             for p in self.ib.positions()
         ]

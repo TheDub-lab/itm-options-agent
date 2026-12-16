@@ -1,2 +1,4 @@
 PyYAML>=6.0
 ib_async>=2.0
+fastapi>=0.110
+uvicorn>=0.27
