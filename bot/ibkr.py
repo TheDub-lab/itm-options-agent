@@ -66,6 +66,34 @@ class IBKRAdapter(BrokerAdapter):
             raise ValueError(f"IBKR could not qualify {symbol}")
         return qualified[0]
 
+    def close_position(self, contract_symbol: str, quantity: float, limit: float | None = None) -> dict[str, Any]:
+        from ib_async import LimitOrder
+
+        if limit is None:
+            quote = self.quote(contract_symbol)
+            if not quote:
+                raise RuntimeError(f"no current quote for {contract_symbol}; refusing to close")
+            limit = quote["ask"] if quantity < 0 else quote["bid"]
+        if not limit or limit <= 0:
+            raise RuntimeError(f"invalid close limit for {contract_symbol}: {limit}")
+
+        contract = self._contract(contract_symbol)
+        action = "BUY" if quantity < 0 else "SELL"
+        order = LimitOrder(action, abs(int(quantity)), float(limit))
+        order.tif = "DAY"
+        order.orderRef = "CLOSE-" + contract_symbol
+        trade = self.ib.placeOrder(contract, order)
+        self.ib.sleep(1)
+        return {
+            "order_id": int(trade.order.orderId),
+            "status": str(trade.orderStatus.status),
+            "mode": self.mode,
+            "symbol": contract_symbol,
+            "action": action,
+            "quantity": abs(int(quantity)),
+            "limit": float(limit),
+        }
+
     def account_summary(self) -> dict[str, Any]:
         values = {v.tag: v.value for v in self.ib.accountValues() if v.currency == "USD"}
         def number(tag: str) -> float:

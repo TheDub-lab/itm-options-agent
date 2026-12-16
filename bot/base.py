@@ -34,6 +34,10 @@ class BrokerAdapter(ABC):
     def place_order(self, contract_symbol: str, quantity: int, limit: float, ref: str) -> dict[str, Any]:
         """Submit a SELL-TO-OPEN limit order and return a dict with at least order_id/status/mode."""
 
+    def close_position(self, contract_symbol: str, quantity: float, limit: float | None = None) -> dict[str, Any]:
+        """Optional: close an existing position. Implemented only by adapters that allow it."""
+        raise NotImplementedError(f"{self.name} does not support closing positions")
+
     def account_summary(self) -> dict[str, Any]:
         """Optional: {'net_liquidation', 'cash', 'buying_power'} as floats."""
         return {}

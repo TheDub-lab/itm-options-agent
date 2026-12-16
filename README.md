@@ -36,11 +36,12 @@ Full setup: [`docs/INSTALL.md`](docs/INSTALL.md) · IBKR details: [`docs/IBKR_SE
 ## Browser dashboard
 
 ```bash
-bash scripts/serve.sh                 # http://127.0.0.1:8000
+bash scripts/serve.sh                 # http://127.0.0.1:8000 (read-only)
 bash scripts/serve.sh --dry-run       # works without a broker
+bash scripts/serve.sh --allow-close   # enables the Close button
 ```
 
-A read-only page showing positions, orders, account values and estimated option P&L, with SQLite snapshots and automatic refresh. It uses the same broker adapters as the bot and never places orders.
+A page showing positions, orders, account values and estimated option P&L, with SQLite snapshots and automatic refresh. It uses the same broker adapters as the bot. Read-only by default; the Close button requires `--allow-close` plus a browser confirmation for every order.
 
 ## Safety
 

@@ -89,3 +89,21 @@ class WatchService:
                 self.adapter.disconnect()
             except Exception:  # noqa: BLE001
                 pass
+
+    def close_position(self, symbol: str, quantity: float) -> dict[str, Any]:
+        """Close an existing position. Caller must have already confirmed with the user."""
+        result: dict[str, Any]
+        try:
+            self.adapter.connect()
+            result = self.adapter.close_position(symbol, quantity)
+            result["status"] = "ok"
+            self.store.set_meta("last_close", str(result))
+        except Exception as exc:  # noqa: BLE001
+            result = {"status": "error", "error": str(exc), "symbol": symbol}
+            self.store.set_meta("last_close", str(result))
+        finally:
+            try:
+                self.adapter.disconnect()
+            except Exception:  # noqa: BLE001
+                pass
+        return result

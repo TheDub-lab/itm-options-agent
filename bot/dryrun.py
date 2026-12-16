@@ -32,6 +32,19 @@ class DryRunAdapter(BrokerAdapter):
     def open_positions(self) -> list[dict[str, Any]]:
         return []
 
+    def close_position(self, contract_symbol: str, quantity: float, limit: float | None = None) -> dict[str, Any]:
+        entry = {
+            "ref": "CLOSE-" + contract_symbol,
+            "symbol": contract_symbol,
+            "quantity": abs(int(quantity)),
+            "limit": float(limit or 0),
+            "mode": "DRY_RUN",
+            "status": "SIMULATED",
+            "at": datetime.now(timezone.utc).isoformat(),
+        }
+        self.fills.append(entry)
+        return entry
+
     def account_summary(self) -> dict[str, float]:
         return {"net_liquidation": 1_000_000.0, "cash": 1_000_000.0, "buying_power": 4_000_000.0}
 

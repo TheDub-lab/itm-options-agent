@@ -28,6 +28,14 @@ class DashboardTests(unittest.TestCase):
             store.set_meta("status", "error")
             self.assertEqual(store.get_meta("status"), "error")
 
+    def test_close_with_dryrun_adapter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = SnapshotStore(Path(tmp) / "snap.db")
+            service = WatchService(CFG, store)
+            result = service.close_position("AAPL270115C00325000", -1)
+            self.assertEqual(result["status"], "ok")
+            self.assertIn("'status': 'ok'", store.get_meta("last_close"))
+
     def test_service_snapshot_with_dryrun_adapter(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = SnapshotStore(Path(tmp) / "snap.db")

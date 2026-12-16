@@ -7,7 +7,8 @@ import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel
 
 from dashboard.service import WatchService
 from dashboard.store import SnapshotStore
@@ -35,6 +36,7 @@ button{background:#2563eb;border:0;color:#fff;padding:7px 12px;border-radius:6px
 <h3>Positions</h3><table id="positions"></table>
 <h3>Open orders</h3><table id="orders"></table>
 <script>
+const ALLOW_CLOSE = __ALLOW_CLOSE__;
 const money = v => v === null || v === undefined ? '-' : '$' + Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function digits(v,cls=''){return '<td class="'+cls+'">'+(v===null||v===undefined?'-':v)+'</td>'}
 function render(d){
@@ -49,17 +51,26 @@ function render(d){
     card('Buying power',money(a.buying_power))+
     card('Positions',(d.positions||[]).length)+
     card('Open orders',(d.orders||[]).length);
-  let h='<tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>DTE</th><th>Bid</th><th>Ask</th><th>Unrealized</th></tr>';
+  let h='<tr><th>Symbol</th><th>Qty</th><th>Avg</th><th>DTE</th><th>Bid</th><th>Ask</th><th>Unrealized</th><th>Close</th></tr>';
   for(const p of d.positions||[]){
     const q=(d.quotes||{})[p.symbol]||{};
     const pnl=p.unrealized_pnl;
+    const btn=ALLOW_CLOSE ? '<button onclick="closePos(\\''+p.symbol+'\\','+p.quantity+','+(pnl===null?'null':pnl)+')">Close</button>' : '-';
     h+='<tr><td>'+p.symbol+'</td>'+digits(p.quantity)+digits(p.avg_cost&&money(p.avg_cost))+digits(p.dte)+
-       digits(q.bid&&money(q.bid))+digits(q.ask&&money(q.ask))+digits(pnl===null?'-':money(pnl),pnl>0?'pos':(pnl<0?'neg':''))+'</tr>';
+       digits(q.bid&&money(q.bid))+digits(q.ask&&money(q.ask))+digits(pnl===null?'-':money(pnl),pnl>0?'pos':(pnl<0?'neg':''))+'<td>'+btn+'</td></tr>';
   }
   document.getElementById('positions').innerHTML=h;
   let o='<tr><th>Order</th><th>Symbol</th><th>Action</th><th>Limit</th><th>Status</th></tr>';
   for(const x of d.orders||[]) o+='<tr><td>'+x.order_id+'</td><td>'+x.contract_symbol+'</td><td>'+x.action+'</td><td>'+money(x.limit)+'</td><td>'+x.status+'</td></tr>';
   document.getElementById('orders').innerHTML=o;
+}
+async function closePos(sym,qty,pnl){
+  const msg='Send a BUY-TO-CLOSE order for '+Math.abs(qty)+' contract of '+sym+'?\\nEstimated P&L: '+(pnl===null?'unknown':money(pnl))+'\\nThis places a real order at the current '+ (qty<0?'ask':'bid') + '.';
+  if(!confirm(msg)) return;
+  const r=await fetch('/api/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:sym,quantity:qty,confirm:true})});
+  const d=await r.json();
+  alert(d.status==='ok' ? ('Order '+d.order_id+' '+d.status+' @ '+money(d.limit)) : ('Failed: '+(d.error||'unknown')));
+  load();
 }
 function card(l,v){return '<div class="card"><div class="label">'+l+'</div><b>'+v+'</b></div>'}
 async function load(){const r=await fetch('/api/snapshot');render(await r.json())}
@@ -89,9 +100,15 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ITM Options Trade Monitor", lifespan=lifespan)
 
 
+class CloseRequest(BaseModel):
+    symbol: str
+    quantity: float
+    confirm: bool = False
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
-    return HTML
+    return HTML.replace("__ALLOW_CLOSE__", "true" if app.state.allow_close else "false")
 
 
 @app.get("/api/snapshot")
@@ -110,7 +127,20 @@ def status():
     return {
         "status": store.get_meta("status"),
         "error": store.get_meta("last_error"),
+        "close_enabled": bool(app.state.allow_close),
+        "last_close": store.get_meta("last_close"),
     }
+
+
+@app.post("/api/close")
+def close_position(request: CloseRequest):
+    if not app.state.allow_close:
+        return JSONResponse(status_code=403, content={"status": "error", "error": "close is disabled; start with --allow-close"})
+    if not request.confirm:
+        return JSONResponse(status_code=400, content={"status": "error", "error": "confirm=true required"})
+    result = app.state.service.close_position(request.symbol, request.quantity)
+    app.state.service.refresh()
+    return result
 
 
 @app.post("/api/refresh")

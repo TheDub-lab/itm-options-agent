@@ -28,6 +28,18 @@ API endpoints: `/api/snapshot`, `/api/history?limit=200`, `/api/status`, and `PO
 
 P&L on a short option is estimated as `credit received - current ask × 100`. It needs a current bid/ask from your broker; without a market-data subscription this shows `-` and NLV remains the reliable number.
 
+## Closing a position
+
+The Close button is **off by default**. Start with:
+
+```bash
+bash scripts/serve.sh --allow-close
+```
+
+Each click still opens a browser confirmation showing the contract, quantity, estimated P&L, and price side. Only then does the server send a `BUY_TO_CLOSE` order (or `SELL_TO_CLOSE` for a long) at the current ask/bid as a DAY limit. `POST /api/close` also requires `confirm: true` in the body, so a stray request cannot close anything.
+
+Without `--allow-close`, the button is hidden and `/api/close` returns HTTP 403.
+
 ## Security
 
 - Binds to `127.0.0.1` by default. Do not expose it to the public internet without authentication and HTTPS.

@@ -23,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--interval", type=int, default=60, help="snapshot interval in seconds")
     parser.add_argument("--db", default=str(ROOT / "out" / "dashboard" / "snapshots.db"))
     parser.add_argument("--dry-run", action="store_true", help="use the simulated adapter")
+    parser.add_argument("--allow-close", action="store_true", help="enable the Close button (sends real orders)")
     args = parser.parse_args(argv)
 
     config_path = ROOT / "config.yaml"
@@ -39,9 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     app.state.store = store
     app.state.service = WatchService(cfg, store)
     app.state.interval = max(5, args.interval)
+    app.state.allow_close = bool(args.allow_close)
 
     print(f"Trade monitor: http://{args.host}:{args.port} (refresh every {app.state.interval}s)")
-    print("Read-only: this dashboard never places orders.")
+    if app.state.allow_close:
+        print("Close button ENABLED: each close still requires a browser confirmation.")
+    else:
+        print("Read-only mode: use --allow-close to enable the Close button.")
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
 
