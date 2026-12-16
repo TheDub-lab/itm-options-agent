@@ -28,7 +28,7 @@ bash scripts/setup.sh
 bash scripts/preflight.sh
 python3 main.py --refresh-research
 bash scripts/trade_once.sh --refresh --dry-run   # simulated orders
-bash scripts/trade_once.sh --refresh             # IBKR PAPER orders
+bash scripts/trade_once.sh --refresh --confirm   # IBKR PAPER orders (explicit go-ahead)
 ```
 
 Full setup: [`docs/INSTALL.md`](docs/INSTALL.md) · IBKR details: [`docs/IBKR_SETUP.md`](docs/IBKR_SETUP.md) · design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · all settings: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) · other brokers: [`docs/BROKER_ADAPTERS.md`](docs/BROKER_ADAPTERS.md) · browser dashboard: [`docs/DASHBOARD.md`](docs/DASHBOARD.md).
@@ -44,7 +44,8 @@ A read-only page showing positions, orders, account values and estimated option 
 
 ## Safety
 
-- Paper by default. Live needs three gates: `allow_live: true`, `--live`, and `IBKR_LIVE_CONFIRM=I_UNDERSTAND`.
+- Paper by default. **Sending any real broker order requires `--confirm`** (or `--confirm` via `trade_once.sh`); without it the bot refuses. `trade_once.sh` defaults to dry-run.
+- Live needs three further gates: `allow_live: true`, `--live`, and `IBKR_LIVE_CONFIRM=I_UNDERSTAND`.
 - `bot/KILL_SWITCH` file halts all trading immediately.
 - 30-minute signal freshness limit; stale signals are never traded.
 - One contract per order, one order per symbol per day, 5 orders/day, $300k capital/day, 10 open positions, 15% max spread.

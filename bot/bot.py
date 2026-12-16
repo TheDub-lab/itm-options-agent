@@ -150,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--loop", action="store_true", help="poll continuously")
     parser.add_argument("--status", action="store_true", help="show state only; place nothing")
     parser.add_argument("--dry-run", action="store_true", help="use the simulated adapter")
+    parser.add_argument("--confirm", action="store_true", help="explicit go-ahead to send real broker orders")
     parser.add_argument("--force", action="store_true", help="reprocess the current generated_at")
     parser.add_argument("--live", action="store_true", help="use the live IBKR account (heavily gated)")
     parser.add_argument("--verbose", action="store_true")
@@ -176,6 +177,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     adapter = build_adapter(cfg, live=args.live, dry_run=args.dry_run, verbose=args.verbose)
+    if adapter.name != "dryrun" and not args.confirm:
+        print("REFUSED: real orders require --confirm. Use --dry-run to simulate.", file=sys.stderr)
+        return 2
     print(f"Bot mode: {getattr(adapter, 'mode', 'DRY_RUN')} | adapter: {adapter.name} | "
           f"candidates: {(ROOT / cfg['inputs']['candidates_file']).resolve()}")
 

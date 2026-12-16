@@ -41,7 +41,7 @@ bash scripts/preflight.sh
 ```bash
 python3 main.py --refresh-research        # fresh research + candidates
 bash scripts/trade_once.sh --refresh --dry-run
-bash scripts/trade_once.sh --refresh      # IBKR PAPER orders
+bash scripts/trade_once.sh --refresh --confirm   # IBKR PAPER orders, explicit go-ahead required
 ```
 
 ## Updating
