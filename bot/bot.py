@@ -42,11 +42,18 @@ def load_config(path: Path) -> dict[str, Any]:
 
 
 def build_adapter(cfg: dict[str, Any], live: bool, dry_run: bool, verbose: bool):
-    if dry_run or cfg["execution"].get("adapter") == "dryrun":
-        return DryRunAdapter(ROOT / "dryrun_ledger.json", verbose=verbose)
-    from ibkr import IBKRAdapter
+    try:
+        from adapters import build_adapter as make_adapter
+    except ImportError:  # imported as bot.bot
+        from .adapters import build_adapter as make_adapter
 
-    return IBKRAdapter(cfg, live=live, verbose=verbose)
+    return make_adapter(
+        cfg["execution"].get("adapter", "ibkr"),
+        cfg=cfg,
+        live=live,
+        dry_run=dry_run,
+        verbose=verbose,
+    )
 
 
 def run_cycle(cfg: dict[str, Any], store: Store, adapter, verbose: bool, force: bool = False) -> dict[str, Any]:

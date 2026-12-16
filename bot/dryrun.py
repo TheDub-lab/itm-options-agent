@@ -7,13 +7,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from base import BrokerAdapter
+except ImportError:  # imported as bot.dryrun
+    from .base import BrokerAdapter
 
-class DryRunAdapter:
+
+class DryRunAdapter(BrokerAdapter):
     name = "dryrun"
     verify_quotes = False
 
-    def __init__(self, ledger: Path, verbose: bool = False):
-        self.ledger = ledger
+    def __init__(self, cfg: dict[str, Any] | None = None, ledger: Path | None = None, verbose: bool = False):
+        self.ledger = Path(ledger) if ledger else Path(__file__).resolve().parent / "dryrun_ledger.json"
         self.verbose = verbose
         self.fills: list[dict[str, Any]] = []
 

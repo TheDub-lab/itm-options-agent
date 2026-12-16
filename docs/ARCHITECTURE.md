@@ -41,6 +41,8 @@ bot/bot.py  ->  risk.py (static, quote, position checks)
 | `report.py` | Markdown report and full JSON payload |
 | `main.py` | Orchestration and CLI flags |
 | `bot/risk.py` | Pre-trade gates: static, quote collar, position checks |
+| `bot/base.py` | BrokerAdapter contract: connect, disconnect, positions, quote, place_order |
+| `bot/adapters.py` | Adapter registry; `execution.adapter` selects one |
 | `bot/ibkr.py` | IBKR adapter via `ib_async`, paper port by default |
 | `bot/dryrun.py` | Simulated adapter + ledger, no broker needed |
 | `bot/store.py` | JSON state: dedupe, daily counters, kill switch |

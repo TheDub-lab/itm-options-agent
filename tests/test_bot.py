@@ -5,6 +5,8 @@ from pathlib import Path
 
 import yaml
 
+from bot.adapters import REGISTRY, build_adapter
+from bot.base import BrokerAdapter
 from bot.risk import parse_option_symbol, position_check, quote_check, signal_age_minutes, static_checks
 from bot.store import Store
 
@@ -66,6 +68,15 @@ class RiskTests(unittest.TestCase):
         c = candidate()
         self.assertTrue(position_check(c, [], CFG)[0])
         self.assertFalse(position_check(c, [{"contract_symbol": c["contract"]["contract_symbol"]}], CFG)[0])
+
+    def test_adapter_registry(self):
+        self.assertIn("ibkr", REGISTRY)
+        self.assertIn("dryrun", REGISTRY)
+        adapter = build_adapter("ibkr", cfg=CFG, dry_run=True)
+        self.assertIsInstance(adapter, BrokerAdapter)
+        self.assertEqual(adapter.name, "dryrun")
+        with self.assertRaises(ValueError):
+            build_adapter("unknown-broker", cfg=CFG)
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ bash scripts/trade_once.sh --refresh --dry-run   # simulated orders
 bash scripts/trade_once.sh --refresh             # IBKR PAPER orders
 ```
 
-Full setup: [`docs/INSTALL.md`](docs/INSTALL.md) · IBKR details: [`docs/IBKR_SETUP.md`](docs/IBKR_SETUP.md) · design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · all settings: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
+Full setup: [`docs/INSTALL.md`](docs/INSTALL.md) · IBKR details: [`docs/IBKR_SETUP.md`](docs/IBKR_SETUP.md) · design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · all settings: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) · other brokers: [`docs/BROKER_ADAPTERS.md`](docs/BROKER_ADAPTERS.md).
 
 ## Safety
 

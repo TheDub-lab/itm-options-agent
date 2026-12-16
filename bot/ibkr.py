@@ -5,12 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 try:
+    from base import BrokerAdapter
     from risk import parse_option_symbol
 except ImportError:  # imported as bot.ibkr
+    from .base import BrokerAdapter
     from .risk import parse_option_symbol
 
 
-class IBKRAdapter:
+class IBKRAdapter(BrokerAdapter):
     name = "ibkr"
     verify_quotes = True
 
