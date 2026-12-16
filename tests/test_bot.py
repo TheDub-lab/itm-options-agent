@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -6,6 +7,8 @@ from pathlib import Path
 import yaml
 
 from bot.adapters import REGISTRY, build_adapter
+from bot.bot import run_cycle
+from bot.dryrun import DryRunAdapter
 from bot.base import BrokerAdapter
 from bot.risk import parse_option_symbol, position_check, quote_check, signal_age_minutes, static_checks
 from bot.store import Store
@@ -68,6 +71,20 @@ class RiskTests(unittest.TestCase):
         c = candidate()
         self.assertTrue(position_check(c, [], CFG)[0])
         self.assertFalse(position_check(c, [{"contract_symbol": c["contract"]["contract_symbol"]}], CFG)[0])
+
+    def test_fallback_signals_block_trading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "candidates.json"
+            path.write_text(json.dumps({
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "signals_are_fallback": True,
+                "candidates": [],
+            }))
+            cfg = {**CFG, "inputs": {"candidates_file": str(path), "max_signal_age_minutes": 30}}
+            store = Store(Path(tmp) / "state.json", Path(tmp) / "KILL_SWITCH")
+            result = run_cycle(cfg, store, DryRunAdapter(Path(tmp) / "ledger.json"), verbose=False)
+            self.assertIn("halted", result)
+            self.assertIn("FALLBACK", result["halted"])
 
     def test_adapter_registry(self):
         self.assertIn("ibkr", REGISTRY)

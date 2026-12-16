@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,6 +24,20 @@ from screener import build_candidates
 from ta_signal import ResearchError, _neutral_signal, research_symbol
 
 ROOT = Path(__file__).resolve().parent
+
+
+def load_env_file(path: Path) -> None:
+    """Load KEY=VALUE pairs from .env without overriding the real environment."""
+    if not path.exists():
+        return
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
 
 
 def load_config(path: Path) -> dict:
@@ -43,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
 
+    load_env_file(ROOT / ".env")
     cfg = load_config(Path(args.config))
     if args.symbols:
         wanted = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
@@ -66,6 +82,15 @@ def main(argv: list[str] | None = None) -> int:
             signals[symbol] = _neutral_signal(symbol, str(exc), cached=False)
             print(f"[warn] {exc}", file=sys.stderr)
 
+    fallback = [s for s in signals.values() if s.get("fallback") or s.get("source") == "fallback"]
+    if fallback:
+        warnings.append(
+            "FALLBACK SIGNALS: no TradingAgents research was available; candidates are rule-only. "
+            "The bot will refuse to trade them unless explicitly allowed."
+        )
+    if cfg.get("screen", {}).get("strict_itm") is False:
+        warnings.append("WARNING: strict_itm is disabled in config; non-ITM strikes may appear.")
+
     chains = fetch_chains(symbols, int(cfg["screen"].get("max_expirations", 8)))
     candidates, stats = build_candidates(cfg, chains, signals)
     stats["warnings"] = warnings
@@ -80,14 +105,13 @@ def main(argv: list[str] | None = None) -> int:
         "mode": cfg.get("mode", "signal_only"),
         "note": "No broker connection. No orders placed.",
         "disclaimer": DISCLAIMER,
+        "signals_are_fallback": bool(fallback),
         "signals": signals,
         "chains_as_of": chains.get("as_of"),
         "stats": stats,
         "candidates": candidates,
     }
     files = write_outputs(payload, run_dir)
-    if cfg.get("screen", {}).get("strict_itm") is False:
-        warnings.append("WARNING: strict_itm is disabled in config; non-ITM strikes may appear.")
 
     latest = out_dir / "latest"
     latest.mkdir(parents=True, exist_ok=True)

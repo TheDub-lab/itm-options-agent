@@ -19,7 +19,7 @@ bash scripts/setup.sh
 
 ## Configure
 
-1. `.env` — set `TRADINGAGENTS_MODEL_API_KEY` for the TradingAgents CLI. Alternatively set `research.api_key_source: none` and run with `--skip-research` to use neutral signals.
+1. `.env` — set `TRADINGAGENTS_MODEL_API_KEY` for the TradingAgents CLI. `main.py` loads `.env` automatically. Without a key, runs fall back to neutral "fallback" signals, and **the bot refuses to trade them** unless you pass `--allow-fallback`. That prevents rule-only trades from being mistaken for research-driven ones.
 2. `config.yaml` — watchlist, shares owned, cost basis, buying power, screen filters, weights.
 3. `bot/config.yaml` — IBKR host/port/client ID, limits, quote collar.
 

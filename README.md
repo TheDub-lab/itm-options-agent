@@ -45,6 +45,7 @@ A page showing positions, orders, account values and estimated option P&L, with 
 
 ## Safety
 
+- Research must come from TradingAgents: if the API key is missing, signals are labeled `fallback` and the bot refuses to trade them unless `--allow-fallback` is passed. `.env` is loaded automatically.
 - Paper by default. **Sending any real broker order requires `--confirm`** (or `--confirm` via `trade_once.sh`); without it the bot refuses. `trade_once.sh` defaults to dry-run.
 - Live needs three further gates: `allow_live: true`, `--live`, and `IBKR_LIVE_CONFIRM=I_UNDERSTAND`.
 - `bot/KILL_SWITCH` file halts all trading immediately.

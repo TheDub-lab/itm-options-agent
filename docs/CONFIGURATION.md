@@ -25,6 +25,7 @@
 | `execution` | `adapter` | `ibkr` or `dryrun` |
 | `execution` | `host`, `paper_port`, `live_port`, `client_id` | IBKR socket settings. TWS paper 7497, Gateway paper 4002 |
 | `execution` | `allow_live` | First live gate (must be true in the file) |
+| `execution` | `allow_fallback_signals` | Allow trading candidates made without TradingAgents research; default false |
 | `execution` | `verify_quotes`, `market_data_type` | Delayed type 3 is fine for paper; no bid means no order |
 | `inputs` | `candidates_file`, `poll_seconds`, `max_signal_age_minutes` | Input polling and staleness |
 | `limits` | `kill_switch_file`, `max_orders_per_day`, `max_orders_per_symbol_per_day` | Hard caps |

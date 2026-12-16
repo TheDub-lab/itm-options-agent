@@ -9,6 +9,7 @@ execution:
   live_port: 7496          # TWS live = 7496; IB Gateway live = 4001
   client_id: 17
   allow_live: false
+  allow_fallback_signals: false   # refuse candidates produced without TradingAgents research
   verify_quotes: true      # block when IBKR cannot confirm a fresh bid
   market_data_type: 3      # 1=live, 3=delayed (fine for paper)
   connect_timeout_seconds: 10

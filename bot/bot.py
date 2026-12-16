@@ -72,6 +72,14 @@ def run_cycle(cfg: dict[str, Any], store: Store, adapter, verbose: bool, force: 
         result["halted"] = f"cannot read candidates file: {exc}"
         return result
 
+    if payload.get("signals_are_fallback") and not cfg["execution"].get("allow_fallback_signals", False):
+        result["halted"] = (
+            "signals are FALLBACK (TradingAgents research unavailable). "
+            "Rerun main.py --refresh-research with a configured API key, "
+            "or pass --allow-fallback if you accept rule-only trades."
+        )
+        return result
+
     generated_at = str(payload.get("generated_at") or "")
     if not force and generated_at and generated_at == store.last_generated_at:
         result["skipped"] = len(payload.get("candidates", []))
@@ -151,12 +159,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--status", action="store_true", help="show state only; place nothing")
     parser.add_argument("--dry-run", action="store_true", help="use the simulated adapter")
     parser.add_argument("--confirm", action="store_true", help="explicit go-ahead to send real broker orders")
+    parser.add_argument("--allow-fallback", action="store_true", help="allow candidates made without TradingAgents research")
     parser.add_argument("--force", action="store_true", help="reprocess the current generated_at")
     parser.add_argument("--live", action="store_true", help="use the live IBKR account (heavily gated)")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
 
     cfg = load_config(Path(args.config))
+    if args.allow_fallback:
+        cfg.setdefault("execution", {})["allow_fallback_signals"] = True
     if args.live:
         if not cfg["execution"].get("allow_live"):
             print("REFUSED: set execution.allow_live=true in bot/config.yaml first", file=sys.stderr)
